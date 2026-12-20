@@ -1,6 +1,13 @@
 # Firma de Windows
-Este paquete es código fuente para futuras versiones revisadas. No incluye certificados ni claves. Antes de distribuir, resuelve la detección de Defender y revisa el código y sus dependencias. No firmes el binario señalado como sustituto de esa revisión.
 
-El editor necesita un certificado de firma de código de confianza con clave privada accesible desde el almacén Personal del usuario actual y el SDK de Windows con SignTool. Configura AERO_CERT_THUMBPRINT con la huella del certificado (40 dígitos hexadecimales) y AERO_TIMESTAMP_URL con el servicio HTTPS RFC 3161 de su proveedor. No introduzcas claves privadas ni contraseñas en los scripts.
+La revisión de Microsoft de Aero.exe 0.2.0 concluyó sin detección de malware. Ese dictamen se limita a la muestra enviada. No implica que SignPath haya aprobado el proyecto.
 
-Build.ps1 firma primero el actualizador, después el navegador y finalmente el instalador con SHA-256 y sello de tiempo. El instalador y el ZIP reciben los ejecutables ya firmados. Publish-Update.ps1 comprueba el editor y las firmas de los ejecutables incluso al reanudar. La firma RSA del manifiesto sigue siendo independiente. El modo -Comprobar del lanzador verifica la clave del manifiesto y las pruebas de desarrollo, no emite una firma Authenticode.
+## SignPath Foundation
+
+El flujo Aero Windows solo se inicia manualmente desde main. Con la opción sign desactivada, compila y prueba sin solicitar firma ni conservar binarios. Requiere un ejecutor Windows de GitHub disponible. No modifica Releases ni el manifiesto.
+
+Tras obtener aprobación de la Fundación, vincula solo este repositorio al conector de SignPath. Configura SIGNPATH_API_TOKEN como secreto de Actions con permiso de solicitante y SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG y SIGNPATH_POLICY_SLUG como variables. Configura los artefactos programs (Aero.exe y AeroUpdater.exe) e installer (Setup.exe). Restringe origen, rama, metadatos de producto Aero y versión, y exige aprobación humana para cada solicitud. Actualiza Cargo.toml, recursos de Windows, atributos del actualizador y setup.iss juntos al cambiar la versión.
+
+Con sign activada, revisa el commit antes de aprobar cada etapa. Primero se firman las aplicaciones, después se crea el instalador y se solicita su firma. El flujo verifica Authenticode y el sello de tiempo. El paquete Aero-signed se conserva un día para revisión. La integración con el certificado real está pendiente de prueba.
+
+La publicación sigue separada. No uses Build.ps1 para recompilar artefactos firmados por SignPath. El publicador local existente requiere un certificado local y aún no importa Aero-signed. La firma del manifiesto es independiente.

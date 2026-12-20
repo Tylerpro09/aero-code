@@ -2,7 +2,7 @@
 
 Navegador experimental con interfaz nativa Win32 en Rust, motor Microsoft WebView2 y actualizador en C#. El inicio se dibuja sin cargar el motor hasta que se abre un sitio.
 
-> **Aviso de seguridad.** Microsoft Defender detectó Trojan:Win32/Bearfoos.A!ml en Aero.exe de la versión 0.2.0. La causa sigue bajo investigación. Evita ejecutar esa versión o permitir la detección. Este repositorio publica las fuentes para revisión. No cuenta con aprobación de SignPath.
+> Microsoft retiró la detección de Aero.exe 0.2.0 tras revisar esa muestra. La firma Authenticode mediante SignPath sigue pendiente.
 
 ## Desarrollo
 
@@ -26,3 +26,8 @@ Versión experimental. Pendientes extensiones y permisos avanzados, bloqueo de a
 ## Actualizaciones
 Usa el menú Buscar actualizaciones. En ventanas normales Aero comprueba el canal estable al abrir y vuelve a intentarlo cada hora si han pasado seis horas desde la última consulta correcta. Tras la descarga cierra todas las ventanas y deja terminar la instalación antes de abrir de nuevo. Se requiere escritura en la carpeta del programa. Usa el instalador o extrae el ZIP completo. No se actualizan copias 0.1 sin instalar una vez 0.2.0.
 Consulta Update/Publicacion.md para publicar. El proyecto no contiene claves privadas.
+
+
+## Code signing policy
+
+Propuesta pendiente de aprobación. [Tylerpro09](https://github.com/Tylerpro09) mantiene el código, revisa contribuciones y aprueba solicitudes de firma. Consulta [el proceso](FIRMA.md) y [la política de privacidad](https://tylerpro09.github.io/aero-web/privacy/). El proyecto no dispone todavía de un certificado de SignPath Foundation.
