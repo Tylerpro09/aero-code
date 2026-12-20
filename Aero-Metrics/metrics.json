@@ -1,0 +1,35 @@
+{
+  "memory.private": {
+    "id": "memory.private",
+    "unit": "MiB",
+    "maximum": 1048576,
+    "minimum": 0,
+    "type": "float",
+    "category": "memory",
+    "lower_is_better": true,
+    "aggregation": "median",
+    "enabled": true
+  },
+  "memory.resident": {
+    "id": "memory.resident",
+    "unit": "MiB",
+    "maximum": 1048576,
+    "minimum": 0,
+    "type": "float",
+    "category": "memory",
+    "lower_is_better": true,
+    "aggregation": "median",
+    "enabled": true
+  },
+  "cpu.total": {
+    "id": "cpu.total",
+    "unit": "%",
+    "maximum": 100,
+    "minimum": 0,
+    "type": "float",
+    "category": "cpu",
+    "lower_is_better": true,
+    "aggregation": "median",
+    "enabled": true
+  }
+}
