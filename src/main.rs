@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 #![allow(unsafe_op_in_unsafe_fn, unused_must_use)]
+mod telemetry;
 use raw_window_handle::*;
 use std::{fs, mem::zeroed, path::PathBuf, ptr::null_mut as nil, time::Instant};
 use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
@@ -527,6 +528,10 @@ impl App {
         }
     }
     unsafe fn nav(&mut self, s: String) {
+        if s.trim()=="aero://telemetry" {
+            telemetry::settings(self.h,&self.dir,self.private||std::env::args().any(|a|a=="--test"||a=="--aero-health"),false);
+            return;
+        }
         if s == "aero://performance" {
             send(self.h, 30);
             return;
@@ -766,6 +771,10 @@ fn main() {
             );
         }
         app.activate(0);
+        if !private && !test {
+            telemetry::start(h,&app.dir);
+            telemetry::tabs(app.t.len());
+        }
         if health {
             if !e.is_null() && !app.hits.is_empty() {
                 let out = std::env::current_exe()
@@ -790,6 +799,7 @@ fn main() {
         }
         let mut m = zeroed();
         while GetMessageW(&mut m, nil(), 0, 0) > 0 {
+            if !private && !test { telemetry::tabs(app.t.len()); }
             if m.hwnd == h && m.message == WM_TIMER && m.wParam == 77 {
                 updater("auto");
                 continue;
