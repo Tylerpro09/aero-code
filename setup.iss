@@ -1,4 +1,5 @@
 [Setup]
+SetupIconFile=assets\Aero.ico
 AppName=Aero
 AppVersion=0.2.0
 DefaultDirName={localappdata}\Programs\Aero
@@ -19,8 +20,8 @@ Source: "dist\AeroUpdater.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dist\Aero.exe"; DestDir: "{app}"; DestName: "Aero.exe"; Flags: ignoreversion
 Source: "MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsRuntime
 [Icons]
-Name: "{autodesktop}\Aero"; Filename: "{app}\Aero.exe"
-Name: "{autoprograms}\Aero"; Filename: "{app}\Aero.exe"
+Name: "{autodesktop}\Aero"; Filename: "{app}\Aero.exe"; IconFilename: "{app}\Aero.exe"; IconIndex: 0
+Name: "{autoprograms}\Aero"; Filename: "{app}\Aero.exe"; IconFilename: "{app}\Aero.exe"; IconIndex: 0
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\AeroHTML"; ValueType: string; ValueData: "Aero HTML"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\AeroHTML"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""

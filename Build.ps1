@@ -21,4 +21,4 @@ if($LASTEXITCODE){throw "Falló Inno Setup"}
 Add-AeroSignature $publisher 'dist/Setup.exe'
 Set-Content portable.flag 'Aero'
 Compress-Archive -Path dist/Aero.exe,dist/AeroUpdater.exe,portable.flag,README.md -DestinationPath dist/Aero-Portable.zip -Force
-Compress-Archive -Path src,Update,Publicar-Actualizacion.bat,Publish-Update.ps1,Cargo.toml,Cargo.lock,setup.iss,Build.ps1,README.md,Arquitectura.md,Rendimiento.md -DestinationPath dist/Aero-Fuentes.zip -Force
+Compress-Archive -Path src,Update,assets,build.rs,Publicar-Actualizacion.bat,Publish-Update.ps1,Cargo.toml,Cargo.lock,setup.iss,Build.ps1,README.md,Arquitectura.md,Rendimiento.md -DestinationPath dist/Aero-Fuentes.zip -Force

@@ -660,14 +660,21 @@ fn main() {
         fs::create_dir_all(&dir);
         let class = w("AeroDesktop");
         let inst = GetModuleHandleW(nil());
-        let wc = WNDCLASSW {
+        let app_icon = |metric| {
+            let pixels = GetSystemMetrics(metric);
+            LoadImageW(inst,101usize as *const u16,IMAGE_ICON,pixels,pixels,LR_SHARED) as HICON
+        };
+        let wc = WNDCLASSEXW {
+            cbSize: size_of::<WNDCLASSEXW>() as u32,
+            hIcon: app_icon(SM_CXICON),
+            hIconSm: app_icon(SM_CXSMICON),
             lpfnWndProc: Some(procwin),
             hInstance: inst,
             lpszClassName: class.as_ptr(),
             hCursor: LoadCursorW(nil(), IDC_ARROW),
             ..zeroed()
         };
-        RegisterClassW(&wc);
+        RegisterClassExW(&wc);
         let h = CreateWindowExW(
             0,
             class.as_ptr(),
