@@ -1,0 +1,61 @@
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "web" && $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_COMMIT_REF_PROTECTED == "true"'
+    - when: never
+
+stages: [build, sign, package, sign_setup, verify]
+
+include:
+  - component: gitlab.com/signpath/components/submit-signing-request@1.0.0
+    inputs:
+      stage: sign
+      job_name: sign_programs
+      organization_id: "$SIGNPATH_ORGANIZATION_ID"
+      project_slug: "$SIGNPATH_PROJECT_SLUG"
+      signing_policy_slug: "$SIGNPATH_POLICY_SLUG"
+      artifact_configuration_slug: programs
+      gitlab_artifact_job_name: build_windows
+      gitlab_artifact_path: programs.zip
+      output_artifact_path: signed.zip
+      wait_for_completion: true
+  - component: gitlab.com/signpath/components/submit-signing-request@1.0.0
+    inputs:
+      stage: sign_setup
+      job_name: sign_installer
+      organization_id: "$SIGNPATH_ORGANIZATION_ID"
+      project_slug: "$SIGNPATH_PROJECT_SLUG"
+      signing_policy_slug: "$SIGNPATH_POLICY_SLUG"
+      artifact_configuration_slug: installer
+      gitlab_artifact_job_name: package_windows
+      gitlab_artifact_path: dist/Setup.exe
+      output_artifact_path: signed/Setup.exe
+      wait_for_completion: true
+
+build_windows:
+  stage: build
+  tags: [aero-windows]
+  script:
+    - ./GitLab-Aero.ps1 build
+  artifacts:
+    expire_in: 1 day
+    paths: [programs.zip]
+
+package_windows:
+  stage: package
+  tags: [aero-windows]
+  dependencies: [sign_programs]
+  script:
+    - ./GitLab-Aero.ps1 package
+  artifacts:
+    expire_in: 1 day
+    paths: [dist/Setup.exe]
+
+verify_windows:
+  stage: verify
+  tags: [aero-windows]
+  dependencies: [sign_programs, sign_installer]
+  script:
+    - ./GitLab-Aero.ps1 verify
+  artifacts:
+    expire_in: 1 day
+    paths: [dist/Aero.exe, dist/AeroUpdater.exe, dist/Setup.exe, dist/Aero-Portable.zip]
