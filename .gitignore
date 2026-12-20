@@ -1,0 +1,15 @@
+/target/
+/dist/
+/Data/
+/AeroUpdate/
+*.exe
+*.zip
+*.log
+*.bmp
+*.dpapi*
+*.pfx
+*.p12
+*.key
+*.pem
+.env*
+portable.flag
