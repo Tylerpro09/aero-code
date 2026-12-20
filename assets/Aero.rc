@@ -1,1 +1,21 @@
 101 ICON "assets/Aero.ico"
+1 VERSIONINFO
+FILEVERSION 0,2,0,0
+PRODUCTVERSION 0,2,0,0
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "ProductName", "Aero\0"
+   VALUE "ProductVersion", "0.2.0\0"
+   VALUE "FileVersion", "0.2.0.0\0"
+   VALUE "FileDescription", "Aero Browser\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END

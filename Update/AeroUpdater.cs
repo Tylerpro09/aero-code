@@ -11,6 +11,8 @@ using System.Threading;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using System.Reflection;
+[assembly: AssemblyProduct("Aero")]
+[assembly: AssemblyInformationalVersion("0.2.0")]
 [assembly: AssemblyVersion("0.2.0")]
 public class Artifact {public string sha256,signature; public long size;}
 public class Manifest {public string version,arch,channel;public int schema,minBuild;public Dictionary<string,Artifact> files;}

@@ -2,6 +2,9 @@
 SetupIconFile=assets\Aero.ico
 AppName=Aero
 AppVersion=0.2.0
+VersionInfoVersion=0.2.0.0
+VersionInfoProductName=Aero
+VersionInfoProductTextVersion=0.2.0
 DefaultDirName={localappdata}\Programs\Aero
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
