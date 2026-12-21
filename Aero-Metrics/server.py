@@ -15,7 +15,10 @@ base='/api/v1/'
 def need(ok,code=422):
  if not ok: raise HTTPException(code,'Rejected')
 def valid(x):
- need(type(x)==dict and set(x)=={'session','version','tabs','metrics'})
+ need(type(x)==dict)
+ channel=x.get('channel')
+ if 'channel' in x:need(channel in ('stable','beta','dev','canary'))
+ need(set(x)-{'channel'}=={'session','version','tabs','metrics'})
  need(isinstance(x['session'],str) and re.fullmatch('[0-9a-f]{32}',x['session']))
  need(isinstance(x['version'],str) and re.fullmatch(r'\d{1,4}\.\d{1,4}\.\d{1,4}',x['version'],re.ASCII))
  need(type(x['tabs'])==int and x['tabs'] in [1,5,10,20,50,100,500,501])
@@ -23,6 +26,10 @@ def valid(x):
  for k,v in x['metrics'].items():
   m=catalog.get(k)
   need(m and m['enabled'] and type(v) in (int,float) and m['minimum']<=v<=m['maximum'])
+ if channel:
+  x=dict(x)
+  x.pop('channel')
+  x['version']+='+'+channel
  return x
 def admin(req):
  key=os.getenv('ADMIN_TOKEN','')
@@ -100,7 +107,7 @@ async def public(view:str='summary',version:str='',metric:str='',tabs:int=-1,aft
  if view=='alerts':
   alerts=[];last={}
   for x in sorted(data,key=lambda r:r['date']):
-   k=x['metric'],x['tabs'];p=last.get(k);last[k]=x
+   k=x['metric'],x['tabs'],x['version'].partition('+')[2];p=last.get(k);last[k]=x
    if p and p['version']!=x['version'] and p['median']>0 and x['date']>p['date'] and min(p['n'],x['n'])>=30 and x['ci95'][0]>p['ci95'][1]:
     diff=100*(x['median']/p['median']-1)
     if diff>=float(os.getenv('ALERT_PERCENT','15')):alerts.append(dict(x,baseline=p['version'],change=diff))

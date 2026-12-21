@@ -73,7 +73,7 @@ try{
  if((Invoke-GitHubApi 'releases/latest').tag_name -cne $tag){throw 'La versión publicada no es la última estable'}
  $history=Read-Remote 'CHANGELOG.md'
  $body=Get-Content "$verify/update.json" -Raw
- $files=@{'update.json'=$body;'update.json.sig'=(Get-Content "$verify/update.json.sig" -Raw);'channels/stable.json'=$body;'CHANGELOG.md'=($history.TrimEnd()+[Environment]::NewLine+[Environment]::NewLine+"## $tag"+[Environment]::NewLine+$notes+[Environment]::NewLine)}
+ $files=@{'update.json'=$body;'update.json.sig'=(Get-Content "$verify/update.json.sig" -Raw);'channels/stable.json'=$body;'channels/stable.json.sig'=(Get-Content "$verify/update.json.sig" -Raw);'CHANGELOG.md'=($history.TrimEnd()+[Environment]::NewLine+[Environment]::NewLine+"## $tag"+[Environment]::NewLine+$notes+[Environment]::NewLine)}
  Set-Distribution $files "Distribuir Aero $tag tras verificar los cuatro paquetes" $head
  Write-Host "https://github.com/$repo/releases/tag/$tag"
 }finally{

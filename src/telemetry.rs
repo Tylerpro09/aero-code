@@ -365,11 +365,29 @@ fn run(g: usize) {
         if values.is_empty() {
             continue;
         }
-        let metrics: HashMap<_, _> = values
+        let mut metrics: HashMap<_, _> = values
             .iter()
             .map(|(k, v)| (*k, (v.0 * 100.0).round() / 100.0))
             .collect();
-        let body=json!({"session":session,"version":env!("CARGO_PKG_VERSION"),"tabs":bin,"metrics":metrics}).to_string();
+        let mut report=json!({"session":session,"version":env!("CARGO_PKG_VERSION"),"tabs":bin});
+        if super::update_json("prefs.json")["share"]==true {
+            let st=super::update_json("state.json");
+            let channel=super::installed_build().0;
+            if super::CHANNELS.contains(&channel) {
+                report["channel"]=json!(channel);
+                metrics.insert("update.participant",1.);
+                if st["day"].as_u64()==Some(now()/86400) {
+                    for (key,field) in [("update.success","successes"),("update.error","failures"),("update.switch","switches")] {
+                        metrics.insert(key,st[field].as_f64().unwrap_or(0.).min(10000.));
+                    }
+                    if st["successes"].as_u64().unwrap_or(0)>0 {
+                        metrics.insert("update.duration",st["duration"].as_f64().unwrap_or(0.).min(86400000.));
+                    }
+                }
+            }
+        }
+        report["metrics"]=json!(metrics);
+        let body=report.to_string();
         {
             let mut lock = STATE.lock().unwrap();
             if GENERATION.load(Ordering::SeqCst) != g {

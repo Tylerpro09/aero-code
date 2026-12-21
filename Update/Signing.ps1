@@ -17,7 +17,7 @@ function Get-Signature($path){
  [Convert]::ToBase64String($rsa.SignData([IO.File]::ReadAllBytes($path),[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1))
 }
 function New-Manifest($folder,$version){
- $m=[ordered]@{schema=1;channel='stable';arch='windows-x64';minBuild=10240;version=$version;files=[ordered]@{}}
+ $m=[ordered]@{schema=1;channel='stable';build="v$version";published=[DateTime]::UtcNow.ToString('o');profile=1;channelUI=$true;notes="Aero $version para Windows x64";arch='windows-x64';minBuild=10240;version=$version;files=[ordered]@{}}
  if($version){foreach($n in @('Setup.exe','Aero.exe','AeroUpdater.exe','Aero-Portable.zip')){
    $p=Join-Path $folder $n
    $m.files[$n]=[ordered]@{size=(Get-Item $p).Length;sha256=(Get-FileHash -Algorithm SHA256 $p).Hash.ToLowerInvariant();signature=(Get-Signature $p);url="https://github.com/Tylerpro09/Aero-Updates/releases/download/v$version/$n"}

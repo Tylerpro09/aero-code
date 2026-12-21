@@ -9,8 +9,9 @@ static NEXT: AtomicUsize = AtomicUsize::new(1);
 pub fn next_id() -> usize {
     NEXT.fetch_add(1, Ordering::Relaxed)
 }
-const PAGES: [(&str, &str); 14] = [
+const PAGES: [(&str, &str); 15] = [
     ("newtab", "Nueva pestaña"),
+    ("update","Actualizaciones"),
     ("settings", "Configuración"),
     ("history", "Historial"),
     ("downloads", "Descargas"),
@@ -28,7 +29,7 @@ const PAGES: [(&str, &str); 14] = [
 pub fn route(url: &str) -> Option<(&'static str, &'static str)> {
     let k = url.strip_prefix("aero://")?;
     let k = match k.strip_prefix("settings/") {
-        Some(section @ ("privacy" | "passwords" | "performance" | "flags" | "telemetry")) => section,
+        Some(section @ ("update" | "privacy" | "passwords" | "performance" | "flags" | "telemetry")) => section,
         Some(_) => return None,
         None => k,
     };
@@ -91,6 +92,9 @@ impl App {
             return;
         };
         let mut data = json!({"url":self.t[i].url,"settings":self.t[i].url=="aero://settings" || self.t[i].url.starts_with("aero://settings/"),"page":page,"title":title,"pages":PAGES,"version":env!("CARGO_PKG_VERSION"),"private":self.private,"dark":self.dark,"mode":self.mode,"engine":self.engine,"compact":option(&self.dir,"compact-pages"),"tabCount":self.t.len()});
+        if matches!(page,"update"|"about"|"version") {
+            data["updates"]=update_status();
+        }
         match page {
             "history" if !self.private => data["items"] = json!(self.hist),
             "bookmarks" | "newtab" if !self.private => data["items"] = json!(self.fav),
@@ -154,6 +158,35 @@ impl App {
         let cmd = obj["cmd"].as_str().unwrap_or("");
         if cmd != "ready" && obj["page"].as_str() != Some(page) {
             return;
+        }
+        if page=="update" {
+            if cmd=="poll" {
+                if let Some(v)=&self.t[self.i].view {
+                    v.evaluate_script(&format!("window.channelStatus?.({})",update_status()));
+                }
+                return
+            }
+            if !self.private {
+                let state=update_json("state.json");
+                let dispatched=match cmd {
+                    "checkChannel" if CHANNELS.contains(&s)=>run_update("manual",s,""),
+                    "installChannel" if state["phase"]=="available" && state["digest"]==s && s.len()==64=>{
+                        let target=state["selected"].as_str().unwrap_or("");
+                        if !CHANNELS.contains(&target){return}
+                        let mut prompt=format!("Instalar Aero {} ({}) al reiniciar. Se guardará una copia de recuperación.",state["target"].as_str().unwrap_or(""),target);
+                        if state["down"]==true {prompt.push_str("\nPuede ser una versión anterior. Se conservará una copia del perfil.")}
+                        if state["legacy"]==true {prompt.push_str("\nEsta compilación no incluye el selector de canales y su actualizador solo consulta Stable. Para volver al selector tendrás que reinstalar la edición actual.")}
+                        if MessageBoxW(self.h,w(&prompt).as_ptr(),w("Confirmar actualización").as_ptr(),MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES{return}
+                        run_update("install",target,s)
+                    }
+                    "preference" if matches!(s,"auto"|"background"|"restart"|"notify"|"metered")=>run_update("pref",s,""),
+                    "cancelDownload" if state["phase"]=="download"=>run_update("cancel","",""),
+                    "discard" =>run_update("discard","",""),
+                    "restartNow" if state["pending"].as_str().is_some_and(|p|!p.is_empty())=>{send(self.h,98);return}
+                    _=>true
+                };
+                if !dispatched {MessageBoxW(self.h,w("No se pudo iniciar el actualizador.").as_ptr(),w("Aero").as_ptr(),MB_ICONERROR);}
+            }
         }
         match cmd {
             "ready" | "refresh" => {}
@@ -275,7 +308,7 @@ fn only_known_routes() {
 
 #[test]
 fn settings_routes_are_scoped() {
-    for name in ["privacy","passwords","performance","flags","telemetry"] {
+    for name in ["update","privacy","passwords","performance","flags","telemetry"] {
         assert_eq!(route(&format!("aero://settings/{name}")),route(&format!("aero://{name}")));
     }
     for bad in ["settings/newtab","settings/../privacy","settings.evil/privacy","settings/history"] {

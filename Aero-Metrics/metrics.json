@@ -31,5 +31,60 @@
     "lower_is_better": true,
     "aggregation": "median",
     "enabled": true
+  },
+  "update.participant": {
+    "id": "update.participant",
+    "unit": "n",
+    "minimum": 0,
+    "maximum": 1,
+    "type": "float",
+    "category": "update",
+    "lower_is_better": false,
+    "aggregation": "mean",
+    "enabled": true
+  },
+  "update.success": {
+    "id": "update.success",
+    "unit": "n",
+    "minimum": 0,
+    "maximum": 10000,
+    "type": "float",
+    "category": "update",
+    "lower_is_better": false,
+    "aggregation": "mean",
+    "enabled": true
+  },
+  "update.error": {
+    "id": "update.error",
+    "unit": "n",
+    "minimum": 0,
+    "maximum": 10000,
+    "type": "float",
+    "category": "update",
+    "lower_is_better": true,
+    "aggregation": "mean",
+    "enabled": true
+  },
+  "update.switch": {
+    "id": "update.switch",
+    "unit": "n",
+    "minimum": 0,
+    "maximum": 10000,
+    "type": "float",
+    "category": "update",
+    "lower_is_better": false,
+    "aggregation": "mean",
+    "enabled": true
+  },
+  "update.duration": {
+    "id": "update.duration",
+    "unit": "ms",
+    "minimum": 0,
+    "maximum": 86400000,
+    "type": "float",
+    "category": "update",
+    "lower_is_better": true,
+    "aggregation": "mean",
+    "enabled": true
   }
 }
