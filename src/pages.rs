@@ -27,6 +27,11 @@ const PAGES: [(&str, &str); 14] = [
 ];
 pub fn route(url: &str) -> Option<(&'static str, &'static str)> {
     let k = url.strip_prefix("aero://")?;
+    let k = match k.strip_prefix("settings/") {
+        Some(section @ ("privacy" | "passwords" | "performance" | "flags" | "telemetry")) => section,
+        Some(_) => return None,
+        None => k,
+    };
     PAGES.iter().copied().find(|(p, _)| *p == k)
 }
 thread_local! {
@@ -85,7 +90,7 @@ impl App {
         let Some(v) = self.t[i].view.as_ref() else {
             return;
         };
-        let mut data = json!({"page":page,"title":title,"pages":PAGES,"version":env!("CARGO_PKG_VERSION"),"private":self.private,"dark":self.dark,"mode":self.mode,"engine":self.engine,"compact":option(&self.dir,"compact-pages"),"tabCount":self.t.len()});
+        let mut data = json!({"url":self.t[i].url,"settings":self.t[i].url=="aero://settings" || self.t[i].url.starts_with("aero://settings/"),"page":page,"title":title,"pages":PAGES,"version":env!("CARGO_PKG_VERSION"),"private":self.private,"dark":self.dark,"mode":self.mode,"engine":self.engine,"compact":option(&self.dir,"compact-pages"),"tabCount":self.t.len()});
         match page {
             "history" if !self.private => data["items"] = json!(self.hist),
             "bookmarks" | "newtab" if !self.private => data["items"] = json!(self.fav),
@@ -265,5 +270,15 @@ fn only_known_routes() {
         "javascript:alert(1)",
     ] {
         assert!(route(bad).is_none())
+    }
+}
+
+#[test]
+fn settings_routes_are_scoped() {
+    for name in ["privacy","passwords","performance","flags","telemetry"] {
+        assert_eq!(route(&format!("aero://settings/{name}")),route(&format!("aero://{name}")));
+    }
+    for bad in ["settings/newtab","settings/../privacy","settings.evil/privacy","settings/history"] {
+        assert!(route(&format!("aero://{bad}")).is_none());
     }
 }

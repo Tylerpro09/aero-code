@@ -102,6 +102,8 @@ unsafe fn shortcut(k: u32) -> usize {
     }
 }
 struct Tab {
+    back: Vec<String>,
+    forward: Vec<String>,
     page_id: usize,
     url: String,
     title: String,
@@ -113,6 +115,7 @@ struct Tab {
 impl Tab {
     fn new(url: String) -> Self {
         Self {
+            back: vec![], forward: vec![],
             page_id: 0,
             title: if url.is_empty() {
                 "Nueva pestaña".into()
@@ -128,12 +131,13 @@ impl Tab {
     }
 }
 fn read(p: PathBuf) -> Vec<String> {
+    let session = p.ends_with("session.json");
     fs::read(p)
         .ok()
         .and_then(|b| serde_json::from_slice::<Vec<String>>(&b).ok())
         .unwrap_or_default()
         .into_iter()
-        .filter(|s| web(s))
+        .filter(|s| web(s) || (session && pages::route(s).is_some()))
         .collect()
 }
 fn save(p: PathBuf, data: &[String]) {
@@ -409,8 +413,13 @@ impl App {
     unsafe fn activate(&mut self, j: usize) {
         if let Some(t) = self.t.get_mut(self.i) {
             t.last = Instant::now();
-            if let Some(v) = &t.view {
-                v.set_visible(false);
+            if self.i != j {
+                if let Some(v) = &t.view {
+                    v.set_visible(false);
+                    if t.page_id != 0 {
+                        v.evaluate_script("window.pauseAero?.()");
+                    }
+                }
             }
         }
         self.i = j;
@@ -530,7 +539,7 @@ impl App {
         if !self.private {
             let mut list = vec![];
             for t in self.t.iter().cycle().skip(self.i).take(self.t.len()) {
-                if web(&t.url) {
+                if web(&t.url) || pages::route(&t.url).is_some() {
                     list.push(t.url.clone())
                 }
             }
@@ -551,11 +560,35 @@ impl App {
         }
     }
     unsafe fn nav(&mut self, s: String) {
+        self.navigate(s, true);
+    }
+    unsafe fn traverse(&mut self, forward: bool) {
+        let tab = &mut self.t[self.i];
+        if tab.page_id == 0 {
+            if let Some(v) = &tab.view {
+                let mut can = false.into();
+                if forward {
+                    if v.webview().CanGoForward(&mut can).is_ok() && can.as_bool() {v.go_forward();return}
+                } else if v.webview().CanGoBack(&mut can).is_ok() && can.as_bool() {v.go_back();return}
+            }
+        }
+        let target = if forward {tab.forward.pop()} else {tab.back.pop()};
+        if let Some(url) = target {
+            let current = tab.url.clone();
+            if forward {tab.back.push(current)} else {tab.forward.push(current)}
+            self.navigate(url, false);
+        }
+    }
+    unsafe fn navigate(&mut self, s: String, record: bool) {
         let name=s.trim().trim_end_matches('/').to_ascii_lowercase();
         if name.starts_with("aero://") {
             let dest=if pages::route(&name).is_some(){name}else{"aero://about".into()};
             let i=self.i;
-            if self.t[i].page_id!=0 {self.t[i].url=dest;self.address();self.update_page();return}
+            if self.t[i].page_id!=0 && self.t[i].view.is_some() {
+                let t=&mut self.t[i];
+                if record && t.url!=dest {t.back.push(t.url.clone());t.forward.clear();}
+                t.url=dest;self.address();self.update_page();return}
+            if !record {self.t[i].view=None;}
             if self.t[i].view.is_some(){self.t.push(Tab::new(dest));self.activate(self.t.len()-1)}
             else {self.t[i].url=dest;self.activate(i)}
             return
@@ -563,7 +596,13 @@ impl App {
         let u = resolve(&s, self.engine);
         if self.t[self.i].page_id!=0 {
             let i=self.i;
-            self.t[i]=Tab::new(u);self.activate(i);return
+            let t=&mut self.t[i];
+            if record {t.back.push(t.url.clone());t.forward.clear();}
+            t.view=None;
+            t.page_id=0;
+            t.title=u.clone();
+            t.url=u;
+            self.activate(i);return
         }
         let t = &mut self.t[self.i];
         if let Some(v) = &t.view {
@@ -586,7 +625,7 @@ impl App {
 7=>send(h,100000+i),
 8=>self.activate((i+1)%self.t.len()),
 9=>self.menu(self.t.iter().enumerate().map(|(j,t)|(1000+j,t.title.clone())).collect()),
-10=>{if let Some(v)=v{v.go_back();}},11=>{if let Some(v)=v{v.go_forward();}},12=>{if self.t[i].page_id!=0{self.update_page()}else if let Some(v)=v{v.reload();}},
+10=>self.traverse(false),11=>self.traverse(true),12=>{if self.t[i].page_id!=0{self.update_page()}else if let Some(v)=v{v.reload();}},
 13=>send(h,6),
 14=>{let u=self.t[i].url.clone();if web(&u)&&!self.private{if let Some(k)=self.fav.iter().position(|s|s==&u){self.fav.remove(k);}else{self.fav.push(u)}save(self.dir.join("favorites.json"),&self.fav);self.draw();}else{send(h,19)}},
 15=>{let mut items=vec![(6,"Nueva pestaña    Ctrl+T"),(18,"Ventana privada"),(34,"Configuración"),(16,"Historial    Ctrl+H"),(17,"Descargas    Ctrl+J"),(36,"Privacidad"),(37,"Extensiones"),(35,"Acerca de Aero"),(19,"Favoritos"),(30,"Rendimiento    Shift+Esc"),(24,"Tema claro / oscuro"),(25,"Elegir buscador"),(60,"Buscar actualizaciones"),(61,"Historial de versiones"),(26,"Ahorro de memoria"),(20,"Pantalla completa    F11")];if v.is_some(){items.extend([(21,"Acercar"),(22,"Alejar"),(23,"Zoom original"),(27,"Herramientas de desarrollo"),(28,"Imprimir / PDF"),(29,"Hibernar pestaña…")])}items.push((99,"Salir"));self.menu(items.into_iter().map(|(k,s)|(k,s.into())).collect())},
@@ -602,7 +641,7 @@ impl App {
 25|26=>{let a=if id==25{vec!["Google","DuckDuckGo","Bing"]}else{vec!["Ultra ligero · 30 s","Equilibrado · 5 min","Rendimiento · 30 min","Automático según RAM"]};self.menu(a.iter().enumerate().map(|(k,s)|((if id==25{40}else{50})+k,s.to_string())).collect())},
 27=>{if let Some(v)=v{v.webview().OpenDevToolsWindow();}},
 28=>{if let Some(v)=v{v.evaluate_script("window.print()");}},
-29=>{if MessageBoxW(h,w("Solo se conservará la dirección. Se perderán formularios y se pueden interrumpir descargas o llamadas. ¿Continuar?").as_ptr(),w("Hibernar").as_ptr(),MB_YESNO|MB_DEFBUTTON2)==IDYES{self.t[i].view=None;send(h,6)}},
+29=>{if MessageBoxW(h,w("Solo se conservará la dirección. Se perderán formularios y se pueden interrumpir descargas o llamadas. ¿Continuar?").as_ptr(),w("Hibernar").as_ptr(),MB_YESNO|MB_DEFBUTTON2)==IDYES{self.t[i].view=None;self.t[i].page_id=0;send(h,6)}},
 30=>self.nav("aero://performance".into()),
 31=>self.refresh(),
 40..=42=>self.engine=id-40,50..=53=>self.mode=id-50,
