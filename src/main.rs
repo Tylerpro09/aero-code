@@ -1,6 +1,7 @@
 #![windows_subsystem = "windows"]
 #![allow(unsafe_op_in_unsafe_fn, unused_must_use)]
 mod telemetry;
+mod pages;
 use raw_window_handle::*;
 use std::{fs, mem::zeroed, path::PathBuf, ptr::null_mut as nil, time::Instant};
 use webview2_com::{Microsoft::Web::WebView2::Win32::*, *};
@@ -101,6 +102,7 @@ unsafe fn shortcut(k: u32) -> usize {
     }
 }
 struct Tab {
+    page_id: usize,
     url: String,
     title: String,
     view: Option<WebView>,
@@ -111,6 +113,7 @@ struct Tab {
 impl Tab {
     fn new(url: String) -> Self {
         Self {
+            page_id: 0,
             title: if url.is_empty() {
                 "Nueva pestaña".into()
             } else {
@@ -411,12 +414,29 @@ impl App {
             }
         }
         self.i = j;
+        if self.t[j].url.is_empty(){self.t[j].url="aero://newtab".into();}
         let t = &mut self.t[j];
         let h = self.h as usize;
         if t.view.is_none() && !t.url.is_empty() {
-            let builder = WebViewBuilder::new_with_web_context(&mut self.ctx)
-                .with_incognito(self.private)
-                .with_url(&t.url)
+            let local=pages::route(&t.url).is_some();
+            let private=self.private;
+            let base=WebViewBuilder::new_with_web_context(&mut self.ctx).with_incognito(private);
+            let builder = if local {
+                let uid=pages::next_id();
+                t.page_id=uid;
+                let initial=std::cell::Cell::new(true);
+                base.with_html(include_str!("pages.html"))
+                    .with_navigation_handler(move |url| {
+                        // NavigateToString exposes the embedded HTML as a data URL once.
+                        (url=="about:blank"||url.starts_with("data:text/html;charset=utf-8;base64,")) && initial.replace(false)
+                    })
+                    .with_on_page_load_handler(move |event,_| if matches!(event,wry::PageLoadEvent::Finished){pages::receive(h,uid,r#"{"cmd":"ready"}"#)})
+                    .with_new_window_req_handler(|_,_|wry::NewWindowResponse::Deny)
+                    .with_ipc_handler(move |req|pages::receive(h,uid,req.body()))
+            }else{
+                t.page_id=0;
+                base.with_url(&t.url)
+                .with_download_completed_handler(move |_,path,ok|if !private{pages::download(h,path,ok)})
                 .with_navigation_handler(|s| web(&s) || s == "about:blank")
                 .with_new_window_req_handler(move |s, _| {
                     if web(&s) {
@@ -426,7 +446,7 @@ impl App {
                     wry::NewWindowResponse::Deny
                 })
                 .with_document_title_changed_handler(move |_| send(h as _, 31))
-                .with_on_page_load_handler(move |_, _| send(h as _, 31));
+                .with_on_page_load_handler(move |_, _| send(h as _, 31))};
             match builder.build_as_child(&Host(self.h)) {
                 Ok(v) => {
                     let mut token = 0;
@@ -447,6 +467,7 @@ impl App {
                         })),
                         &mut token,
                     );
+                    if !local {pages::password_setting(&v,&self.dir,private);}
                     t.view = Some(v)
                 }
                 Err(e) => {
@@ -471,10 +492,12 @@ impl App {
         }
         self.address();
         self.layout();
+        if self.t[j].page_id!=0 {self.update_page();}
     }
     unsafe fn refresh(&mut self) {
         for t in &mut self.t {
             if let Some(v) = &t.view {
+                if t.page_id!=0{continue}
                 if let Ok(u) = v.url() {
                     if web(&u) && t.url != u {
                         t.url = u;
@@ -528,15 +551,20 @@ impl App {
         }
     }
     unsafe fn nav(&mut self, s: String) {
-        if s.trim()=="aero://telemetry" {
-            telemetry::settings(self.h,&self.dir,self.private||std::env::args().any(|a|a=="--test"||a=="--aero-health"),false);
-            return;
-        }
-        if s == "aero://performance" {
-            send(self.h, 30);
-            return;
+        let name=s.trim().trim_end_matches('/').to_ascii_lowercase();
+        if name.starts_with("aero://") {
+            let dest=if pages::route(&name).is_some(){name}else{"aero://about".into()};
+            let i=self.i;
+            if self.t[i].page_id!=0 {self.t[i].url=dest;self.address();self.update_page();return}
+            if self.t[i].view.is_some(){self.t.push(Tab::new(dest));self.activate(self.t.len()-1)}
+            else {self.t[i].url=dest;self.activate(i)}
+            return
         }
         let u = resolve(&s, self.engine);
+        if self.t[self.i].page_id!=0 {
+            let i=self.i;
+            self.t[i]=Tab::new(u);self.activate(i);return
+        }
         let t = &mut self.t[self.i];
         if let Some(v) = &t.view {
             v.load_url(&u);
@@ -558,12 +586,15 @@ impl App {
 7=>send(h,100000+i),
 8=>self.activate((i+1)%self.t.len()),
 9=>self.menu(self.t.iter().enumerate().map(|(j,t)|(1000+j,t.title.clone())).collect()),
-10=>{if let Some(v)=v{v.go_back();}},11=>{if let Some(v)=v{v.go_forward();}},12=>{if let Some(v)=v{v.reload();}},
+10=>{if let Some(v)=v{v.go_back();}},11=>{if let Some(v)=v{v.go_forward();}},12=>{if self.t[i].page_id!=0{self.update_page()}else if let Some(v)=v{v.reload();}},
 13=>send(h,6),
 14=>{let u=self.t[i].url.clone();if web(&u)&&!self.private{if let Some(k)=self.fav.iter().position(|s|s==&u){self.fav.remove(k);}else{self.fav.push(u)}save(self.dir.join("favorites.json"),&self.fav);self.draw();}else{send(h,19)}},
-15=>{let mut items=vec![(6,"Nueva pestaña    Ctrl+T"),(18,"Ventana privada"),(16,"Historial    Ctrl+H"),(19,"Favoritos"),(30,"Rendimiento    Shift+Esc"),(24,"Tema claro / oscuro"),(25,"Elegir buscador"),(60,"Buscar actualizaciones"),(61,"Historial de versiones"),(26,"Ahorro de memoria"),(20,"Pantalla completa    F11")];if v.is_some(){items.extend([(21,"Acercar"),(22,"Alejar"),(23,"Zoom original"),(27,"Herramientas de desarrollo"),(28,"Imprimir / PDF"),(29,"Hibernar pestaña…")])}items.push((99,"Salir"));self.menu(items.into_iter().map(|(k,s)|(k,s.into())).collect())},
-16|19=>{let a=if id==16{&self.hist}else{&self.fav};if a.is_empty(){MessageBoxW(h,w("La lista está vacía.").as_ptr(),w("Aero").as_ptr(),0);}else{self.menu(a.iter().enumerate().rev().take(500).map(|(k,s)|((if id==16{200000}else{300000})+k,s.clone())).collect())}},
-17=>{if let Some(v)=v{if let Ok(c)=v.webview().cast::<ICoreWebView2_9>(){c.OpenDefaultDownloadDialog();}}else{std::process::Command::new("explorer").arg("shell:Downloads").spawn();}},
+15=>{let mut items=vec![(6,"Nueva pestaña    Ctrl+T"),(18,"Ventana privada"),(34,"Configuración"),(16,"Historial    Ctrl+H"),(17,"Descargas    Ctrl+J"),(36,"Privacidad"),(37,"Extensiones"),(35,"Acerca de Aero"),(19,"Favoritos"),(30,"Rendimiento    Shift+Esc"),(24,"Tema claro / oscuro"),(25,"Elegir buscador"),(60,"Buscar actualizaciones"),(61,"Historial de versiones"),(26,"Ahorro de memoria"),(20,"Pantalla completa    F11")];if v.is_some(){items.extend([(21,"Acercar"),(22,"Alejar"),(23,"Zoom original"),(27,"Herramientas de desarrollo"),(28,"Imprimir / PDF"),(29,"Hibernar pestaña…")])}items.push((99,"Salir"));self.menu(items.into_iter().map(|(k,s)|(k,s.into())).collect())},
+16=>self.nav("aero://history".into()),19=>self.nav("aero://bookmarks".into()),
+17=>self.nav("aero://downloads".into()),
+34=>self.nav("aero://settings".into()),35=>self.nav("aero://about".into()),
+36=>self.nav("aero://privacy".into()),37=>self.nav("aero://extensions".into()),
+38=>self.page_command(),39=>self.update_page(),
 18=>{std::process::Command::new(std::env::current_exe().unwrap()).arg("--private").spawn();},
 20=>{self.full=!self.full;if self.full{GetWindowRect(h,&mut self.old);SetWindowLongW(h,GWL_STYLE,WS_POPUP as _);ShowWindow(h,SW_MAXIMIZE);}else{SetWindowLongW(h,GWL_STYLE,WS_OVERLAPPEDWINDOW as _);ShowWindow(h,SW_RESTORE);let r=self.old;MoveWindow(h,r.left,r.top,r.right-r.left,r.bottom-r.top,1);}self.layout()},
 21..=23=>{let t=&mut self.t[i];t.zoom=match id{21=>(t.zoom+0.1).min(4.),22=>(t.zoom-0.1).max(0.3),_=>1.};if let Some(v)=&t.view{v.zoom(t.zoom);}},
@@ -572,7 +603,7 @@ impl App {
 27=>{if let Some(v)=v{v.webview().OpenDevToolsWindow();}},
 28=>{if let Some(v)=v{v.evaluate_script("window.print()");}},
 29=>{if MessageBoxW(h,w("Solo se conservará la dirección. Se perderán formularios y se pueden interrumpir descargas o llamadas. ¿Continuar?").as_ptr(),w("Hibernar").as_ptr(),MB_YESNO|MB_DEFBUTTON2)==IDYES{self.t[i].view=None;send(h,6)}},
-30=>{let s=format!("Pestañas: {}   ·   Sin cargar: {}\nSuspensión solicitada: {}\nRAM ocupada del sistema: {} %\nTiempo abierto: {} s\n\n{}",self.t.len(),self.t.iter().filter(|t|t.view.is_none()&&web(&t.url)).count(),self.t.iter().filter(|t|t.sleep).count(),memory(),self.start.elapsed().as_secs(),stats());MessageBoxW(h,w(&s).as_ptr(),w("Aero   /   Rendimiento").as_ptr(),0);},
+30=>self.nav("aero://performance".into()),
 31=>self.refresh(),
 40..=42=>self.engine=id-40,50..=53=>self.mode=id-50,
 60=>updater("manual"),61=>self.nav("https://github.com/Tylerpro09/Aero-Updates/releases".into()),
@@ -581,6 +612,7 @@ impl App {
 200000.. =>{if let Some(u)=self.hist.get(id-200000){self.nav(u.clone())}},
 100000.. =>{let j=id-100000;if j<self.t.len(){self.t.remove(j);if self.t.is_empty(){self.t.push(Tab::new(String::new()))}let next=(i-usize::from(j<i)).min(self.t.len()-1);self.i=next;self.activate(next);self.persist()}},
 1000.. =>{if id-1000<self.t.len(){self.activate(id-1000)}},_=>()}
+        if matches!(id,24|40..=42|50..=53) && self.t[self.i].page_id!=0 {self.update_page();}
         if matches!(id,24|40..=42|50..=53) && !self.private {
             fs::write(
                 self.dir.join("settings"),
@@ -724,7 +756,7 @@ fn main() {
                 .map(Tab::new)
                 .collect()
         };
-        if let Some(u) = args.iter().find(|s| web(s)) {
+        if let Some(u) = args.iter().find(|s| web(s)||pages::route(s).is_some()) {
             tabs.insert(0, Tab::new(u.clone()))
         }
         if tabs.is_empty() {
@@ -791,12 +823,13 @@ fn main() {
         }
 
         if test {
-            for u in args.iter().filter(|s| web(s)).skip(1) {
+            for u in args.iter().filter(|s| web(s)||pages::route(s).is_some()).skip(1) {
                 app.t.push(Tab::new(u.clone()));
                 app.activate(app.t.len() - 1);
             }
             SetTimer(h, 2, 9500, None);
         }
+        app.page_command();
         let mut m = zeroed();
         while GetMessageW(&mut m, nil(), 0, 0) > 0 {
             if !private && !test { telemetry::tabs(app.t.len()); }

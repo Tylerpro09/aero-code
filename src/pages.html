@@ -1,0 +1,110 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'; frame-src 'none'"><title>Aero</title>
+<style>
+*{box-sizing:border-box}body{--bg:#f5f7fb;--paper:#fff;--nav:#fdfefe;--text:#14213b;--muted:#617089;--line:#e1e7f0;--blue:#215acc;--tint:#e9f1ff;--glow:#cbe2ff;color:var(--text);background:var(--bg);margin:0;font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+body.dark{color-scheme:dark;--bg:#101521;--paper:#192132;--nav:#141b29;--text:#eef3ff;--muted:#aebbd0;--line:#2e3b51;--blue:#9dc4ff;--tint:#22395e;--glow:#153361}
+button,select,input{font:inherit;color:inherit;background:var(--paper);border-radius:11px;border:1px solid var(--line);padding:9px 14px;min-width:0}
+button{cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:background .16s,border-color .16s}
+button:hover,select:hover{border-color:var(--blue);color:var(--blue)}:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+svg{width:19px;height:19px;flex:none;vertical-align:middle}#logo svg{width:33px;height:33px}
+aside{position:fixed;inset:0 auto 0 0;width:230px;background:var(--nav);border-right:1px solid var(--line);padding:22px 15px;overflow:auto;z-index:2}
+#logo{font-weight:680;letter-spacing:-1.2px;font-size:25px;display:flex;align-items:center;gap:11px;margin:0 11px 22px}
+nav button{width:100%;justify-content:flex-start;border-color:transparent;background:none;font-size:14px;line-height:1.25;padding:10px 12px;margin:1px 0;color:var(--muted)}
+nav button:hover{background:var(--bg);border-color:transparent}
+nav [aria-current]{background:var(--tint);color:var(--blue);font-weight:600}
+nav small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.5px;font-weight:650;margin:19px 12px 6px}
+main{margin-left:230px;padding:36px clamp(20px,5vw,88px) 64px;min-height:100vh}
+#inner{max-width:940px;margin:auto}
+header,footer,.line,.bar,.search,.row{display:flex;align-items:center;gap:12px}
+header{justify-content:space-between;margin-bottom:28px}
+.tag{color:var(--blue);background:var(--tint);padding:6px 11px;border-radius:20px;font-size:12px;font-weight:600}
+.path{color:var(--muted);font:12px Consolas,monospace}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,3.3vw,40px);font-weight:640;line-height:1.2;letter-spacing:-1.35px}
+h2{font-size:16px;letter-spacing:-.3px;margin:26px 0 10px;font-weight:620}
+p,footer{color:var(--muted);font-size:13px}#desc{margin:8px 0 22px;font-size:15px}
+.card,.tile{background:var(--paper);border:1px solid var(--line);border-radius:18px;box-shadow:0 4px 12px #182e5110;overflow:hidden}
+.row{padding:17px 19px;min-height:68px}.row+.row{border-top:1px solid var(--line)}
+.copy{flex:1;min-width:0;overflow-wrap:anywhere}.copy b{font-weight:600}.copy p{margin-top:3px}
+.symbol{display:grid;place-items:center;width:36px;height:36px;color:var(--blue);background:var(--tint);border-radius:12px;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.tile{padding:20px}.tile strong{font-size:29px;display:block;letter-spacing:-1px;font-weight:600}
+.bar{margin:14px 0;flex-wrap:wrap}.search{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:2px 12px;color:var(--muted);flex:1;min-width:155px}.search input{border:0;flex:1;background:none;color:var(--text);outline:none;padding-left:0}.search:focus-within{border-color:var(--blue)}
+.primary{background:#245de0;color:white;border-color:transparent}.primary:hover{background:#184ac3;color:white}.empty{text-align:center;padding:36px 16px}.empty .symbol{margin:0 auto 12px}.empty p{margin-top:5px}
+footer{margin-top:28px;font-size:12px;justify-content:space-between}
+pre{white-space:pre-wrap;color:var(--muted);font:13px/1.7 "Segoe UI";margin:0;padding:20px}
+body.home main{background:radial-gradient(ellipse at 56% -15%,var(--glow),transparent 63%),var(--bg)}
+.home #inner{max-width:740px}.home h1{text-align:center;font-size:56px;letter-spacing:-3px;display:flex;align-items:center;justify-content:center;gap:14px;margin:clamp(26px,9vh,110px) auto 25px}.home h1 svg{width:62px;height:62px}
+.home .search{border-radius:32px;box-shadow:0 8px 26px #1c427315;padding:8px 10px 8px 22px;font-size:16px}.home .search button{border-radius:50%;padding:10px}.home #desc{display:none}
+.shortcuts{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px 0}.shortcuts button{background:none;flex-direction:column;border:0;font-size:13px}.shortcuts .symbol{background:var(--paper);width:46px;height:46px;border:1px solid var(--line);border-radius:16px}
+.compact .row{min-height:46px;padding:9px 14px}.compact nav button{padding-block:7px}
+@media(max-width:890px){aside{width:70px;padding:14px 8px}#logo{margin:4px 9px 20px}nav span,nav small,#logo span{display:none}nav button{justify-content:center}main{margin-left:70px;padding:23px 16px}}
+@media(max-width:610px){.row{flex-wrap:wrap;padding:12px}.copy{min-width:55%}.row button,.row select{max-width:100%;font-size:13px}.home h1{font-size:40px}.path{display:none}.shortcuts{gap:2px}.home .search{padding-left:10px;font-size:13px}footer{flex-wrap:wrap}}
+</style>
+<aside><div id="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="b" x2=".85" y2="1"><stop stop-color="#34d8fa"/><stop offset="1" stop-color="#2444ef"/></linearGradient></defs><path fill="url(#b)" d="M2 55 27 9Q32 0 37 9L62 55 34 43 27 30 15 55Z"/><path fill="#2438c7" d="M2 55 32 40 62 55 32 49Z"/></svg><span>Aero</span></div><nav aria-label="Páginas internas"></nav></aside>
+<main><div id="inner"><header><span class="path"></span><span class="tag"></span></header><h1></h1><p id="desc"></p><div id="body"></div><footer><span id="version"></span><span>Ctrl + L &nbsp; Barra de direcciones</span></footer></div></main>
+<script>
+const $=s=>document.querySelector(s),paths={newtab:'M3 10 12 3l9 7v11h-6v-7H9v7H3z',settings:'M4 7h5m4 0h7M9 4v6M4 17h10m4 0h2m-6-3v6',history:'M3 5v6h6M3 11a9 9 0 1 1 2 7M12 7v6l4 2',downloads:'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5',bookmarks:'M6 3h12v18l-6-4-6 4z',extensions:'M3 4h6v2a3 3 0 1 0 6 0V4h6v16H3z',performance:'M3 18a10 10 0 1 1 18 0M12 15l5-6M4 18h16',passwords:'M14 7a5 5 0 1 0 3 5l4 4v4h-4v-3h-3l-3-3',privacy:'M12 2 3 6v6q1 7 9 10 8-3 9-10V6zM8 12l3 3 5-6',flags:'M5 22V3q4-2 8 0t7 0v11q-3 2-7 0t-8 0',version:'M4 7h16M4 12h12M4 17h9',about:'M12 2a10 10 0 1 0 .01 0M12 11v6m0-10v.5',telemetry:'M2 12h5l3-8 4 16 3-8h5',tabs:'M3 5h18v15H3zM3 9h18M9 5v4',search:'M10 3a7 7 0 1 0 .01 0M15 15l6 6',arrow:'M4 12h16M14 6l6 6-6 6'};
+function icon(k){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),symbol=k=>'<span class="symbol">'+icon(k)+'</span>';
+let current='',timer;
+function emit(cmd,value){window.ipc.postMessage(JSON.stringify({cmd,value,page:current}))}
+const btn=(label,cmd,value='',primary=false)=>'<button type="button" class="'+(primary?'primary':'')+'" data-c="'+cmd+'" data-v="'+esc(value)+'">'+label+'</button>',go=(k,label)=>btn(label,'go','aero://'+k),row=(k,title,desc,control='')=>'<div class="row">'+symbol(k)+'<div class="copy"><b>'+esc(title)+'</b><p>'+esc(desc)+'</p></div>'+control+'</div>',card=body=>'<div class="card">'+body+'</div>',empty=(k,title,desc)=>card('<div class="empty">'+symbol(k)+'<b>'+title+'</b><p>'+desc+'</p></div>'),select=(name,values,i)=>'<select aria-label="'+(name==='engine'?'Buscador':'Ahorro de memoria')+'" data-setting="'+name+'">'+values.map((v,j)=>'<option '+(j===i?'selected':'')+'>'+v+'</option>').join('')+'</select>';
+document.onclick=e=>{let b=e.target.closest('button[data-c]');if(b)emit(b.dataset.c,['open','tab','remove'].includes(b.dataset.c)?Number(b.dataset.v):b.dataset.v)};
+document.onchange=e=>{if(e.target.dataset.setting)emit(e.target.dataset.setting,e.target.selectedIndex)};
+window.renderAero=d=>{
+clearInterval(timer);let k=current=d.page,home=k==='newtab',priv=d.private,head='',html='';
+document.body.className=[d.dark?'dark':'',home?'home':'',d.compact?'compact':''].join(' ');
+document.title=d.title+' · Aero';$('h1').textContent=d.title;if(home)$('h1').innerHTML=$('#logo svg').outerHTML+'Aero';
+$('.tag').textContent=priv?'Ventana privada':'Perfil local';$('.path').textContent='aero://'+k;$('#version').textContent='Aero '+d.version+' · Windows x64';
+$('nav').innerHTML=d.pages.map(([key,name])=>({newtab:'NAVEGACIÓN',extensions:'CONTROLES',version:'PRODUCTO'}[key]?'<small>'+({newtab:'NAVEGACIÓN',extensions:'CONTROLES',version:'PRODUCTO'}[key])+'</small>':'')+'<button title="'+name+'" aria-label="'+name+'" '+(key===k?'aria-current="page"':'')+' data-c="go" data-v="aero://'+key+'">'+icon(key)+'<span>'+name+'</span></button>').join('');
+let engines=['Google','DuckDuckGo','Bing'],modes=['Ultraligero · 30 s','Equilibrado · 5 min','Rendimiento · 30 min','Automático'],mode=row('performance','Ahorro de memoria','Tiempo antes de solicitar la suspensión de una pestaña inactiva sin audio.',select('mode',modes,d.mode)),manage=priv?'':btn('Administrar','telemetry'),update=priv?'':btn('Buscar actualizaciones','update','',true);
+switch(k){
+case 'newtab':
+html='<form class="search">'+icon('search')+'<input aria-label="Buscar o escribir una dirección" maxlength="4000" placeholder="Buscar en '+engines[d.engine]+' o escribir una dirección" autocomplete="off"><button aria-label="Ir" class="primary">'+icon('arrow')+'</button></form><div class="shortcuts">'+['bookmarks','history','downloads','settings'].map(key=>go(key,symbol(key)+d.pages.find(x=>x[0]===key)[1])).join('')+'</div>';
+if(d.items?.length)html+='<h2>Favoritos recientes</h2>'+card(d.items.slice(-5).reverse().map((url,i)=>row('bookmarks',new URL(url).hostname,url,btn('Abrir','open',d.items.length-1-i))).join(''));break;
+case 'settings':
+head='Personaliza el aspecto y el comportamiento de tu navegador.';
+html=card(row('settings','Apariencia',d.dark?'Tema oscuro':'Tema claro',btn(d.dark?'Usar tema claro':'Usar tema oscuro','theme'))+row('search','Motor de búsqueda','Se usa al escribir en la barra de direcciones.',select('engine',engines,d.engine))+mode)+'<h2>Preferencias</h2>'+card(row('privacy','Privacidad y seguridad','Ventanas privadas y estadísticas opcionales.',go('privacy','Administrar'))+row('passwords','Contraseñas','Preferencias de guardado de WebView2.',go('passwords','Configurar'))+row('flags','Experimentos','Opciones de interfaz en prueba.',go('flags','Explorar')));break;
+case 'history':case 'bookmarks':case 'tabs':
+head=k==='tabs'?'Cambia de pestaña sin perder tu lugar.':k==='history'?'Páginas recientes guardadas en este perfil.':'Tus sitios guardados. Pulsa Ctrl + D para añadir o quitar un favorito.';
+html=priv&&k!=='tabs'?empty('privacy','Ventana privada','Las listas de tu perfil normal están ocultas.'):'<div class="bar"><label class="search">'+icon('search')+'<input type="search" placeholder="Filtrar por nombre o dirección" aria-label="Filtrar"></label><span id="count" class="tag"></span></div><div id="list"></div>';break;
+case 'downloads':
+head='Descargas de esta sesión. Los archivos permanecen en tu equipo.';
+html='<div class="bar">'+btn('Abrir carpeta','folder','',true)+btn('Ver descargas de WebView2','downloads')+btn('Actualizar','refresh')+'</div>'+(d.files?.length?card(d.files.map(([n,ok])=>row('downloads',n,ok?'Completada':'No completada')).join('')):empty('downloads',priv?'Registro privado desactivado':'Todavía no hay descargas','Consulta el panel de WebView2 para ver la actividad del motor.'));break;
+case 'performance':
+head='Lectura local de esta ventana y su árbol de procesos. Se actualiza cada cinco segundos.';
+html='<div class="grid">'+[['Pestañas',d.tabCount],['Suspensión solicitada',d.sleeping],['RAM del sistema',d.memory+' %'],['Tiempo abierto',d.uptime+' s']].map(([l,v])=>'<div class="tile"><p>'+l+'</p><strong>'+v+'</strong></div>').join('')+'</div><h2>Memoria residente</h2>'+card('<pre>'+esc(d.stats)+'</pre>'+mode+row('tabs','Pestañas abiertas','Consulta las páginas de esta ventana.',go('tabs','Ver lista')));
+timer=setInterval(()=>{if(!document.hidden&&document.activeElement.tagName!=='SELECT')emit('refresh')},5000);break;
+case 'privacy':
+head='Controla qué información se conserva en este equipo.';
+html=card(row('privacy',priv?'Navegación privada activa':'Ventana privada','Aero no añade visitas al historial en modo privado. Los archivos descargados permanecen.',priv?'':btn('Abrir ventana privada','private'))+row('history','Historial local','El historial y los favoritos del perfil normal se almacenan sin cifrar.',go('history','Revisar'))+row('telemetry','Estadísticas voluntarias','Desactivadas por defecto. Las sesiones privadas están excluidas.',go('telemetry','Ver opciones')));break;
+case 'passwords':
+head='Gestiona el permiso para guardar nuevas contraseñas. Aero no muestra claves en esta página.';
+html=card(row('passwords','Ofrecer guardar contraseñas',priv?'No disponible en privado.':!d.supported?'El motor no ofrece este ajuste.':d.saving?'Permitido en WebView2.':'Desactivado.',!priv&&d.supported?btn(d.saving?'Desactivar':'Activar','toggle'):'')+row('privacy','Datos existentes','Desactivar esta opción no borra claves guardadas. Esta versión no incluye un gestor de credenciales.',go('privacy','Privacidad')));break;
+case 'extensions':
+head='Compatibilidad y administración de complementos.';
+html=empty('extensions','La instalación de extensiones no está disponible','Esta compilación no incluye un gestor de extensiones.')+'<h2>Herramientas integradas</h2>'+card(row('performance','Ahorro de memoria','Ajusta la suspensión de pestañas.',go('performance','Configurar'))+row('bookmarks','Favoritos','Accede a tus sitios guardados.',go('bookmarks','Abrir')));break;
+case 'flags':
+head='Prueba funciones de interfaz. Puedes volver a la configuración anterior en cualquier momento.';
+html=card(row('flags','Densidad compacta','Reduce los espacios de las listas y la barra lateral de las páginas internas.',priv?'Solo perfil normal':btn(d.compact?'Restablecer':'Activar','toggle')));break;
+case 'telemetry':
+head='Participación opcional en Aero Metrics.';
+html=card(row('telemetry','Estadísticas de rendimiento',priv?'Excluidas en esta ventana.':'Consulta el resumen local, configura el envío o revoca el permiso.',manage)+row('privacy','Datos enviados','Si aceptas, se envían mediciones de RAM o CPU, la versión, el grupo de pestañas y un identificador temporal. No se envían direcciones visitadas.',go('privacy','Privacidad')));break;
+case 'version':
+head='Información de esta compilación.';
+html=card([['Producto','Aero '+d.version],['Plataforma','Windows · x64'],['Motor','Microsoft Edge WebView2'],['Perfil',priv?'Privado':'Local']].map(([l,v])=>row('version',l,v)).join(''))+'<div class="bar">'+update+btn('Historial de versiones','releases')+'</div>';break;
+case 'about':
+head='Aero Browser · Navegador de código abierto para Windows.';
+html=card(row('about','Aero '+d.version,'Interfaz nativa y motor Microsoft WebView2.',go('version','Información técnica'))+row('version','Actualizaciones','Distribución mediante GitHub Releases.',update)+row('extensions','Proyecto de código abierto','Código propio bajo licencia MIT.',btn('Ver repositorio','repo')));break;
+}
+$('#desc').textContent=head;$('#body').innerHTML=html;
+if(home){$('form').onsubmit=e=>{e.preventDefault();emit('search',$('input').value)};$('input').focus()}
+if($('#list')){
+ const items=(d.items||[]).map((u,i)=>[u,i]);if(k!=='tabs')items.reverse();
+ let limit=60;
+ function show(){let term=$('input').value.trim().toLowerCase(),filtered=items.filter(([u])=>u.toLowerCase().includes(term));$('#count').textContent=filtered.length;
+ $('#list').innerHTML=filtered.length?card(filtered.slice(0,limit).map(([u,i])=>row(k,k==='tabs'?u:new URL(u).hostname,k==='tabs'?'Pestaña '+(i+1):u,btn('Abrir',k==='tabs'?'tab':'open',i)+(k==='tabs'?'':btn('Quitar','remove',i)))).join(''))+(filtered.length>limit?'<div class="bar"><button id="more">Ver más</button></div>':''):empty(k,term?'Sin coincidencias':'Lista vacía',term?'Prueba con otro término.':'Aquí aparecerán tus entradas.');
+ if($('#more'))$('#more').onclick=()=>{limit+=60;show()}}
+ $('input').oninput=()=>{limit=60;show()};show()
+}
+emit('rendered',$('#body').innerText.length);
+};
+</script></html>
