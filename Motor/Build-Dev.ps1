@@ -1,0 +1,13 @@
+$ErrorActionPreference='Stop'
+Set-Location $PSScriptRoot
+cargo test --release --locked
+if($LASTEXITCODE){throw 'Tests failed'}
+cargo build --release --locked
+if($LASTEXITCODE){throw 'Build failed'}
+$artifacts=(cargo metadata --format-version 1 --no-deps | ConvertFrom-Json).target_directory
+Copy-Item (Join-Path $artifacts 'release\aero-motor.exe') .\AeroMotor.exe -Force
+& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll /out:Aero.exe Profiles.cs
+if($LASTEXITCODE){throw 'Profiles build failed'}
+$p=Start-Process .\Aero.exe -ArgumentList '--selftest' -WindowStyle Hidden -PassThru -Wait
+if($p.ExitCode){throw 'Profile tests failed'}
+Write-Host 'Dev build ready. Local unsigned binaries.'
