@@ -3,7 +3,7 @@ name="aero-motor"
 version="0.3.0"
 edition="2021"
 [dependencies]
-image={version="0.25.10",default-features=false,features=["jpeg","png","webp","gif"]}
+image={version="0.25.10",default-features=false,features=["ico","jpeg","png","webp","gif"]}
 base64="0.22"
 html5ever="0.40.1"
 url="2.5"
@@ -11,6 +11,7 @@ windows-sys={version="0.61.2",features=["Win32_Networking_WinHttp","Win32_Founda
 [profile.release]
 strip=true
 opt-level="s"
+
 
 
 

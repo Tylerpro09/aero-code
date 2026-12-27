@@ -207,8 +207,8 @@ impl Layout {
         let orig = GetCurrentObject(dc, OBJ_FONT as u32);
         SetBkMode(dc, TRANSPARENT as i32);
         for (x, y, w, height, p) in &self.pictures {
-            let top = y - scroll + 96;
-            if top > h || top + height < 96 {
+            let top = y - scroll + 134;
+            if top > h || top + height < 134 {
                 continue;
             }
             let mut info: BITMAPINFO = std::mem::zeroed();
@@ -235,11 +235,11 @@ impl Layout {
         }
         let i = self.words.partition_point(|w| w.y < scroll - 100);
         for w in &self.words[i..] {
-            let y = w.y - scroll + 96;
+            let y = w.y - scroll + 134;
             if y > h {
                 break;
             }
-            if y + w.h < 96 {
+            if y + w.h < 134 {
                 continue;
             }
             SelectObject(dc, w.font);

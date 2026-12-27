@@ -8,6 +8,7 @@ mod net;
 mod player;
 mod profile;
 mod scripts;
+mod tabs;
 use engine::{parse, Item};
 use layout::Layout;
 use std::{
@@ -82,6 +83,7 @@ fn assets(url: String, body: String, links: Vec<String>) -> Option<Vec<Item>> {
     Some(items)
 }
 struct App {
+    icons: Vec<tabs::Icon>,
     form: Option<(Url, String)>,
     player: Option<player::Player>,
     clip: Option<Receiver<Result<player::Clip, String>>>,
@@ -181,10 +183,13 @@ impl App {
             6 => {
                 self.active = self.tabs.len();
                 self.tabs.push(None);
+                self.icons.push(Default::default());
                 self.go(h, HOME.into(), false);
             }
+            100..=123 => self.active = id - 100,
             7 => self.active = (self.active + 1) % self.tabs.len(),
             8 => {
+                self.icons.remove(self.active);
                 self.tabs.remove(self.active);
                 self.active = self.active.min(self.tabs.len() - 1)
             }
@@ -291,8 +296,9 @@ impl App {
         }
         self.scroll = self
             .scroll
-            .clamp(0, (self.layout.height + 96 - r.bottom).max(0));
-        IntersectClipRect(dc, 0, 96, r.right, r.bottom);
+            .clamp(0, (self.layout.height + 134 - r.bottom).max(0));
+        tabs::paint(dc, r.right, self.active, &self.icons);
+        IntersectClipRect(dc, 0, 134, r.right, r.bottom);
         if profile::dark() {
             let brush = CreateSolidBrush(0x241c16);
             FillRect(dc, &r, brush);
@@ -431,7 +437,7 @@ unsafe extern "system" fn window(h: HWND, m: u32, a: usize, b: isize) -> isize {
                     }
                 }
             }
-            WM_PAINT => app.paint(h),
+            k if k==WM_APP+4=>{for icon in &mut app.icons{icon.receive()}InvalidateRect(h,null_mut(),1);},WM_PAINT => app.paint(h),
             WM_SIZE => {
                 let w = (b as i32 & 65535).max(300);
                 MoveWindow(app.edit, 148, 14, (w - 315).max(24), 31, 1);
@@ -451,7 +457,9 @@ unsafe extern "system" fn window(h: HWND, m: u32, a: usize, b: isize) -> isize {
             }
             WM_LBUTTONUP => {
                 let x = b as i16 as i32;
-                let y = (b >> 16) as i16 as i32 - 96 + app.scroll;
+                let py=(b>>16) as i16 as i32;
+ if py<134{if py>=94{let mut r=zeroed();GetClientRect(h,&mut r);let(start,w)=tabs::bounds(r.right,app.active,app.tabs.len());let idx=start+(x.max(0)/w) as usize;if idx<app.tabs.len()&&idx!=app.active{app.switch(h,100+idx)}}return true}
+ let y=py-134+app.scroll;
                 if let Some(i) = app
                     .layout
                     .words
@@ -497,7 +505,8 @@ unsafe extern "system" fn window(h: HWND, m: u32, a: usize, b: isize) -> isize {
                 if let Some(Ok((url, items, ms, us, body, links))) =
                     app.job.take().map(|r| r.try_recv())
                 {
-                    app.url = url;
+                    let mut links=links;let icon=links.iter().position(|s|s.starts_with("favicon:")).map(|i|links.remove(i)[8..].to_owned());
+ app.icons[app.active]=tabs::Icon::start(&url,icon,h as usize);app.url=url;
                     if profile::record("history.bin", &app.url).is_err() {
                         label(app.bar, "Error al guardar el historial");
                     }
@@ -625,6 +634,7 @@ fn main() {
         let bar = child(h, "STATIC", "", 5, 0, 860, 0);
         APP.with(|c| {
             *c.borrow_mut() = Some(App {
+                icons: vec![tabs::Icon::default()],
                 form: None,
                 player: None,
                 clip: None,

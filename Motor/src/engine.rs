@@ -364,6 +364,15 @@ impl TokenSink for Scan {
                         m.kind = "script".into()
                     }
                     "link"
+                        if attr("rel")
+                            .split_whitespace()
+                            .any(|x| x.eq_ignore_ascii_case("icon"))
+                            && attr("href").len() < 4096
+                            && !m.links.iter().any(|s| s.starts_with("favicon:")) =>
+                    {
+                        m.links.push(format!("favicon:{}", attr("href")))
+                    }
+                    "link"
                         if attr("rel").eq_ignore_ascii_case("stylesheet")
                             && m.links.len() < 3
                             && attr("href").len() < 2048 =>
