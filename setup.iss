@@ -13,7 +13,16 @@ DisableDirPage=yes
 DisableProgramGroupPage=yes
 DisableWelcomePage=yes
 OutputDir=dist
+#ifdef PortalStable
+OutputBaseFilename=AeroSetup
+#else
 OutputBaseFilename=Setup
+#endif
+AppPublisher=Aero Author
+AppPublisherURL=https://tylerpro09.github.io/aero-web/
+DisableReadyPage=no
+WizardStyle=modern
+ChangesAssociations=yes
 Compression=lzma2
 UninstallDisplayIcon={app}\Aero.exe
 [Languages]
