@@ -1,4 +1,8 @@
-# Aero Motor 0.3.1 Dev para Windows x64
+# Aero Motor 0.3.2 Dev para Windows x64
+
+El selector de Windows aparece antes de cargar el motor. Pulsa una tarjeta para abrir el perfil o volver a su ventana. Con «Mostrar al iniciar» desactivado se abre el último perfil normal utilizado. Los accesos directos tienen prioridad. Usa Ctrl+F para buscar, Tab o las flechas para desplazarte, Enter para elegir y Mayús+F10 para las opciones de la tarjeta. En «Más opciones» encontrarás la papelera y la restauración de copias.
+
+En «Añadir perfil» puedes continuar sin cuenta o elegir «Iniciar sesión» y marcar la creación de una cuenta local. Introduce un nombre y una contraseña de al menos ocho caracteres. La cuenta solo identifica una sesión local del canal en este usuario de Windows. No protege el acceso al perfil, no se sincroniza y no se exporta en copias del perfil. El verificador de contraseña se guarda con sal aleatoria, PBKDF2-SHA256 y DPAPI. Para cerrar la sesión, pulsa el avatar y abre «Administrar cuenta». Los cambios de avatar se aplican a la ventana abierta y el tema de lectura y el buscador al reiniciar el perfil.
 
 Versión experimental sin firma digital. El instalador usa la carpeta Aero Dev y conserva los datos de los perfiles al reinstalar o desinstalar. Cierra Aero Dev antes de actualizar. La instalación es manual y no modifica el canal Stable. El ZIP también guarda perfiles en el equipo.
 

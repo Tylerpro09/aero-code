@@ -1,6 +1,6 @@
 [package]
 name="aero-motor"
-version="0.3.1"
+version="0.3.2"
 edition="2021"
 [dependencies]
 image={version="0.25.10",default-features=false,features=["ico","jpeg","png","webp","gif"]}

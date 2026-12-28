@@ -7,6 +7,7 @@ mod media;
 mod net;
 mod player;
 mod profile;
+mod badge;
 mod scripts;
 mod tabs;
 use engine::{parse, Item};
@@ -314,6 +315,18 @@ impl App {
     }
     unsafe fn command(&mut self, h: HWND, id: usize) {
         match id {
+            16 => {
+                let menu = CreatePopupMenu();
+                if menu.is_null() { return; }
+                for (id,title) in [(6,"Nueva pestaña"),(13,"Favoritos"),(14,"Historial"),(12,"Tú y Aero")] {
+                    AppendMenuW(menu, MF_STRING, id, wide(title).as_ptr());
+                }
+                let mut rect = zeroed();
+                GetWindowRect(GetDlgItem(h, 16), &mut rect);
+                let id=TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTALIGN, rect.right, rect.bottom, 0, h, null_mut());
+                DestroyMenu(menu);
+                if id>0 { PostMessageW(h,WM_COMMAND,id as usize,0); }
+            }
             12 => {
                 if profile::temporary() {
                     label(
@@ -386,15 +399,15 @@ impl App {
     }
 }
 unsafe extern "system" fn window(h: HWND, m: u32, a: usize, b: isize) -> isize {
+    if m == WM_APP + 18 {
+        badge::reload(h);
+        return 0;
+    }
     if m == WM_DRAWITEM && a == 12 && b != 0 {
         let item = &*(b as *const windows_sys::Win32::UI::Controls::DRAWITEMSTRUCT);
         let dc = item.hDC;
-        let brush = CreateSolidBrush(profile::color());
-        let old = SelectObject(dc, brush);
-        Ellipse(dc, 1, 1, 35, 35);
-        SelectObject(dc, old);
-        DeleteObject(brush);
         let mut r = item.rcItem;
+        if badge::draw(dc,&r) { return 1; }
         SetBkMode(dc, TRANSPARENT as _);
         SetTextColor(dc, 0xffffff);
         let mut name = wide(
@@ -440,10 +453,11 @@ unsafe extern "system" fn window(h: HWND, m: u32, a: usize, b: isize) -> isize {
             k if k==WM_APP+4=>{for icon in &mut app.icons{icon.receive()}InvalidateRect(h,null_mut(),1);},WM_PAINT => app.paint(h),
             WM_SIZE => {
                 let w = (b as i32 & 65535).max(300);
-                MoveWindow(app.edit, 148, 14, (w - 315).max(24), 31, 1);
-                MoveWindow(GetDlgItem(h, 12), w - 50, 12, 36, 36, 1);
-                MoveWindow(GetDlgItem(h, 15), w - 94, 12, 40, 34, 1);
-                MoveWindow(GetDlgItem(h, 3), w - 156, 12, 56, 34, 1);
+                MoveWindow(app.edit, 148, 14, (w - 350).max(24), 31, 1);
+                MoveWindow(GetDlgItem(h, 16), w - 44, 12, 34, 36, 1);
+                MoveWindow(GetDlgItem(h, 12), w - 86, 12, 36, 36, 1);
+                MoveWindow(GetDlgItem(h, 15), w - 130, 12, 40, 34, 1);
+                MoveWindow(GetDlgItem(h, 3), w - 192, 12, 56, 34, 1);
                 MoveWindow(app.bar, 235, 58, (w - 244).max(0), 26, 1);
                 for (id, x, ww) in [(6, 12, 40), (7, 55, 75), (8, 133, 40), (9, 176, 54)] {
                     MoveWindow(GetDlgItem(h, id), x, 52, ww, 32, 1);
@@ -622,6 +636,8 @@ fn main() {
             BS_OWNERDRAW as u32,
         );
         let _ = icon;
+        child(h, "BUTTON", "⋮", 16, 970, 34, 0);
+        badge::attach(h);
         child(h, "BUTTON", "☆", 15, 860, 40, 0);
         let edit = child(
             h,

@@ -1,7 +1,7 @@
 [Setup]
 AppId=AeroMotorDev
 AppName=Aero Dev
-AppVersion=0.3.1
+AppVersion=0.3.2
 AppPublisher=Aero
 DefaultDirName={localappdata}\Programs\Aero Dev
 DisableDirPage=yes
@@ -12,7 +12,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 SetupIconFile=..\assets\Aero.ico
 UninstallDisplayIcon={app}\Aero.exe
 OutputDir=dist
-OutputBaseFilename=AeroDevSetup-0.3.1-x64
+OutputBaseFilename=AeroDevSetup-0.3.2-x64
 WizardStyle=modern
 Compression=lzma2
 RestartApplications=no

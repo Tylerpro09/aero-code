@@ -11,6 +11,12 @@ use windows_sys::Win32::{
     Foundation::LocalFree, Security::Cryptography::*, Storage::FileSystem::*,
 };
 static FOLDER: OnceLock<PathBuf> = OnceLock::new();
+pub fn badge_bytes() -> Option<Vec<u8>> {
+    let path = FOLDER.get()?.join("profile.badge");
+    check(&path).ok()?;
+    if fs::metadata(&path).ok()?.len() > 65536 { return None; }
+    fs::read(path).ok()
+}
 pub fn val(k: &str) -> String {
     env::var(format!("AERO_DEV_{k}")).unwrap_or_default()
 }
@@ -21,7 +27,7 @@ pub fn name() -> String {
     match val("MODE").as_str() {
         "guest" => "Invitado".into(),
         "incognito" => format!("Incógnito · {}", val("NAME")),
-        "normal" => val("NAME"),
+        "normal" => crate::badge::display_name().unwrap_or_else(|| val("NAME")),
         _ => "Temporal".into(),
     }
 }
