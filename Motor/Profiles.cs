@@ -11,6 +11,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Net;
 using System.Threading;
+[assembly: System.Reflection.AssemblyVersion("0.3.1.0")]
+[assembly: System.Reflection.AssemblyProduct("Aero Dev")]
 class Profile {
  public string id,dir,name,color,engine,theme,avatar;
  public Profile(){}
@@ -34,7 +36,11 @@ class Picker:Form{
  using(var f=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){f.Write(b,0,b.Length);f.Flush(true);}
  if(File.Exists(file)){var backup=PathIn(root==Path.GetDirectoryName(file)?root:Path.GetDirectoryName(file),Path.GetFileName(file)+".bak");File.Replace(temp,file,backup);}else File.Move(temp,file);}
  static State Read(string file){
- var s=json.Deserialize<State>(File.ReadAllText(file));
+ var raw=File.ReadAllText(file);
+ var header=json.DeserializeObject(raw) as Dictionary<string,object>;
+ if(header==null||!header.ContainsKey("schema")||!(header["schema"] is int)||(int)header["schema"]!=1)
+ throw new NotSupportedException("Esquema de perfiles incompatible. Se mantienen los datos originales.");
+ var s=json.Deserialize<State>(raw);
  if(s==null||s.schema!=1)throw new NotSupportedException("Versión de perfiles incompatible");
  if(s.profiles.Count==0||s.profiles.Select(p=>p.dir).Distinct().Count()!=s.profiles.Count||s.profiles.Select(p=>p.id).Distinct().Count()!=s.profiles.Count||!s.profiles.Any(p=>p.id==s.preferred))throw new InvalidDataException();
  foreach(var p in s.profiles){Dir(p);if(!Regex.IsMatch(p.id,"^[a-f0-9]{32}$")||!Regex.IsMatch(p.color,"^#[a-fA-F0-9]{6}$")||String.IsNullOrWhiteSpace(p.name))throw new InvalidDataException();}
@@ -68,7 +74,9 @@ class Picker:Form{
  var f=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),"Aero "+channel+" - "+String.Join("_",p.name.Split(Path.GetInvalidFileNameChars()))+".lnk");
  if(File.Exists(f))throw new IOException("Ya existe ese acceso directo.");
  dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));dynamic link=shell.CreateShortcut(f);
- link.TargetPath=Application.ExecutablePath;link.Arguments="--channel="+channel+" --profile-directory=\""+p.dir+"\"";link.Save();}
+ link.TargetPath=Application.ExecutablePath;link.IconLocation=Application.ExecutablePath+",0";
+ link.WorkingDirectory=AppDomain.CurrentDomain.BaseDirectory;
+ link.Arguments="--channel="+channel+" --profile-directory=\""+p.dir+"\"";link.Save();}
  static byte[] Protect(string text){return ProtectedData.Protect(Encoding.UTF8.GetBytes(text),null,DataProtectionScope.CurrentUser);}
  static string[] Links(Profile p,string name){
  var file=PathIn(Dir(p),name);if(!File.Exists(file))return new string[0];
@@ -120,6 +128,13 @@ class Picker:Form{
  try{Save();}catch{Directory.Move(src,dest);LoadState();throw;}}
 
  FlowLayoutPanel cards;CheckBox show;
+ readonly TextBox filter=new TextBox{Left=522,Top=36,Width=210,AccessibleName="Buscar perfiles",Anchor=AnchorStyles.Top|AnchorStyles.Right};
+ void MoveProfile(Profile p,int position){
+ var list=state.profiles;int old=list.IndexOf(p);
+ if(old<0||position<0||position>=list.Count||old==position)return;
+ list.RemoveAt(old);list.Insert(position,p);
+ try{Save();}catch{list.RemoveAt(position);list.Insert(old,p);throw;}
+ RefreshCards();}
  static Color Ink=Color.FromArgb(21,50,66);
  static ComboBox Choose(string[] values,string current,int y){var box=new ComboBox{Left=24,Top=y,Width=306,DropDownStyle=ComboBoxStyle.DropDownList};box.Items.AddRange(values);box.SelectedIndex=Math.Max(0,Array.IndexOf(values,current));return box;}
  void Edit(Profile p){
@@ -146,8 +161,12 @@ class Picker:Form{
  var menu=new ContextMenuStrip();
  Action<string,Action> add=(name,act)=>menu.Items.Add(name,null,(s,e)=>Safe(act));
  add("Personalizar",()=>Edit(p));add("Cambiar avatar",()=>ChooseAvatar(p));if(p.avatar!=null)add("Usar inicial",()=>{p.avatar=null;Save();RefreshCards();});add("Predeterminado",()=>{state.preferred=p.id;Save();RefreshCards();});
- add("Mover al inicio",()=>{state.profiles.Remove(p);state.profiles.Insert(0,p);Save();RefreshCards();});
+ if(state.profiles.IndexOf(p)>0){
+ add("Mover al inicio",()=>MoveProfile(p,0));
+ add("Mover antes",()=>MoveProfile(p,state.profiles.IndexOf(p)-1));}
+ if(state.profiles.Last()!=p)add("Mover después",()=>MoveProfile(p,state.profiles.IndexOf(p)+1));
  add("Acceso directo",()=>Shortcut(p));add("Copia cifrada del perfil cerrado",()=>Backup(p));
+ add("Duplicar perfil cerrado",()=>{FromSnapshot(SnapshotBytes(p));filter.Clear();RefreshCards();});
  add("Incógnito",()=>Start(p,"incognito"));
  add("Importar favoritos HTML",()=>{Import(p);});add("Exportar favoritos",()=>Export(p));
  add("Eliminar y mover a la papelera",()=>{if(MessageBox.Show("¿Mover "+p.name+" y sus datos a la papelera de Aero?","Confirmar",MessageBoxButtons.YesNo)==DialogResult.Yes){Archive(p);RefreshCards();}});
@@ -155,6 +174,7 @@ class Picker:Form{
  void RefreshCards(){
  cards.SuspendLayout();while(cards.Controls.Count>0)cards.Controls[0].Dispose();
  foreach(var p in state.profiles){
+ if(p.name.IndexOf(filter.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)<0)continue;
  var color=ColorTranslator.FromHtml(p.color);
  var card=new Panel{Size=new Size(216,156),Margin=new Padding(7),BackColor=Color.White};
  Action open=()=>{Start(p,"normal");Close();};
@@ -166,13 +186,15 @@ class Picker:Form{
  var title=new Label{Left=4,Top=113,Width=208,Height=30,TextAlign=ContentAlignment.MiddleCenter,ForeColor=Color.SlateGray,Text=p.id==state.preferred?"Predeterminado":"Local · "+p.engine};
  card.Controls.AddRange(new Control[]{avatar,more,name,title});cards.Controls.Add(card);}
  var trash=PathIn(root,"Papelera");
- if(Directory.Exists(trash))foreach(var path in Directory.GetDirectories(trash)){
+ if(filter.Text.Trim().Length==0&&Directory.Exists(trash))foreach(var path in Directory.GetDirectories(trash)){
  string id=Path.GetFileName(path);if(!Regex.IsMatch(id,"^[0-9a-f]{32}$"))continue;
  var f=PathIn(PathIn(trash,id),"profile.json");if(!File.Exists(f))continue;
  var profile=json.Deserialize<Profile>(File.ReadAllText(f));
  cards.Controls.Add(Btn("Restaurar "+profile.name,210,()=>{Restore(id);RefreshCards();}));}
+ if(cards.Controls.Count==0)cards.Controls.Add(new Label{Text="No hay perfiles que coincidan.",AutoSize=true,ForeColor=Ink});
  cards.ResumeLayout();}
  Picker(){
+ Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
  Text="Aero · "+channel;BackColor=Color.FromArgb(240,246,248);Font=new Font("Segoe UI",10);ClientSize=new Size(770,540);MinimumSize=Size;StartPosition=FormStartPosition.CenterScreen;
  var head=new Label{Text="¿Quién está usando Aero?",AutoSize=true,Font=new Font("Segoe UI",20,FontStyle.Bold),ForeColor=Ink,Location=new Point(30,26)};
  cards=new FlowLayoutPanel{Bounds=new Rectangle(26,90,720,368),AutoScroll=true,Anchor=AnchorStyles.Left|AnchorStyles.Right|AnchorStyles.Top|AnchorStyles.Bottom};
@@ -181,7 +203,10 @@ class Picker:Form{
  var recover=Btn("Restaurar copia",152,Recover);recover.Location=new Point(250,480);recover.Anchor=AnchorStyles.Right|AnchorStyles.Bottom;Controls.Add(recover);var guest=Btn("Invitado",122,()=>{Start(null,"guest");Close();});guest.Location=new Point(426,480);
  var create=Btn("+ Añadir perfil",164,()=>Edit(null));create.Location=new Point(566,480);create.BackColor=Color.Teal;create.ForeColor=Color.White;
  create.Anchor=guest.Anchor=AnchorStyles.Right|AnchorStyles.Bottom;
- Controls.AddRange(new Control[]{head,cards,show,guest,create});RefreshCards();}
+ var label=new Label{Text="Buscar",AutoSize=true,Left=456,Top=38,ForeColor=Ink,Anchor=AnchorStyles.Top|AnchorStyles.Right};
+ filter.TextChanged+=(s,e)=>Safe(RefreshCards);
+ filter.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape){filter.Clear();e.SuppressKeyPress=true;}};
+ Controls.AddRange(new Control[]{head,cards,show,guest,create,label,filter});RefreshCards();}
  static void Quick(Profile p){
  using(var menu=new Form{Text="Tú y Aero",FormBorderStyle=FormBorderStyle.FixedToolWindow,StartPosition=FormStartPosition.Manual,ClientSize=new Size(324,416),BackColor=Color.FromArgb(240,246,248),Font=new Font("Segoe UI",10),ShowInTaskbar=false}){
  var pos=Cursor.Position;var work=Screen.FromPoint(pos).WorkingArea;menu.Location=new Point(Math.Max(work.Left,Math.Min(work.Right-menu.Width,pos.X-menu.Width)),Math.Max(work.Top,Math.Min(work.Bottom-menu.Height,pos.Y+6)));
@@ -191,18 +216,36 @@ class Picker:Form{
  Action<string,Action> add=(t,act)=>flow.Controls.Add(Btn(t,280,act));
  add("Personalizar",()=>{next=1;menu.Close();});add("Administrar perfiles",()=>{next=2;menu.Close();});add("+ Añadir perfil",()=>{next=3;menu.Close();});
  add("Abrir invitado",()=>{Start(null,"guest");menu.Close();});
+ add("Datos locales y Aero Sync",()=>{next=4;menu.Close();});
  add("Abrir incógnito",()=>{Start(p,"incognito");menu.Close();});
  foreach(var q in state.profiles.Where(x=>x.id!=p.id))add("Abrir "+q.name,()=>{Start(q,"normal");menu.Close();});
  menu.Deactivate+=(s,e)=>menu.Close();menu.KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Escape)menu.Close();};menu.KeyPreview=true;menu.ShowDialog();
- if(next!=0)using(var f=new Picker()){if(next==1)f.Edit(p);else if(next==3)f.Edit(null);else f.ShowDialog();}}}
+ if(next!=0)using(var f=new Picker()){if(next==1)f.Edit(p);else if(next==3)f.Edit(null);else if(next==4)f.LocalData(p);else f.ShowDialog();}}}
+ void LocalData(Profile p){
+ using(var f=new Form{Text="Tú y Aero · "+channel,Font=new Font("Segoe UI",10),ClientSize=new Size(440,270),StartPosition=FormStartPosition.CenterScreen,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,Icon=Icon}){
+ var info=new Label{Left=20,Top=18,Width=400,Height=138,UseMnemonic=false,Text=p.name+" · Solo en este equipo\r\n\r\nAero Sync está desconectado. Las copias se cifran para este usuario de Windows y este canal. Cierra el perfil antes de crear una copia. Restaurar crea un perfil nuevo."};
+ var save=Btn("Crear copia",185,()=>Backup(p));save.Location=new Point(20,160);
+ var restore=Btn("Restaurar copia",185,Recover);restore.Location=new Point(225,160);
+ var export=Btn("Exportar favoritos HTML",390,()=>Export(p));export.Location=new Point(20,205);
+ f.Controls.AddRange(new Control[]{info,save,restore,export});f.ShowDialog();}}
  static void Tests(){
  var report=new List<string>();var sw=Stopwatch.StartNew();
  using(var f=new Picker()){f.Show();Application.DoEvents();foreach(var n in new[]{1,5,10,20,50}){
  while(state.profiles.Count<n)Add("Persona "+state.profiles.Count);
  var cpu=Process.GetCurrentProcess().TotalProcessorTime;var t=Stopwatch.StartNew();LoadState();f.RefreshCards();Application.DoEvents();t.Stop();
  var proc=Process.GetCurrentProcess();report.Add(String.Join(",",n,t.ElapsedMilliseconds,proc.PrivateMemorySize64,(proc.TotalProcessorTime-cpu).TotalMilliseconds.ToString("F0"),new FileInfo(local).Length));}
+ var last=state.profiles.Last();f.MoveProfile(last,0);LoadState();
+ if(state.profiles[0].id!=last.id)throw new Exception("orden");
+ f.filter.Text="PERSONA 49";if(f.cards.Controls.Count!=1||!(f.cards.Controls[0] is Panel))throw new Exception("busqueda");
+ f.filter.Clear();f.MoveProfile(state.profiles[0],49);LoadState();
+ if(state.profiles.Last().id!=last.id||f.cards.Controls.Count!=50)throw new Exception("persistencia");
  f.Close();}
  var a=state.profiles[0];var b=state.profiles[1];
+ var original=File.ReadAllBytes(local);
+ File.WriteAllText(local,"{\"schema\":2}");
+ try{LoadState();throw new Exception("schema");}catch(NotSupportedException){}
+ if(File.ReadAllText(local)!="{\"schema\":2}")throw new Exception("overwrite");
+ File.WriteAllBytes(local,original);
  Atomic(PathIn(Dir(a),"favorites.bin"),Protect("https://example.org/"));
  if(Links(b,"favorites.bin").Length!=0||Links(a,"favorites.bin").Length!=1)throw new Exception("aislamiento");
  using(Lock(a)){try{using(Lock(a)){}throw new Exception("bloqueo");}catch(IOException){}}
@@ -225,6 +268,7 @@ class Picker:Form{
  var p=dir==null?state.profiles.First(x=>x.id==state.preferred):state.profiles.First(x=>x.dir==dir.Substring(20));
  var current=state.profiles.FirstOrDefault(x=>args.Contains("--current="+x.dir))??p;
  if(args.Contains("--route=quick"))Quick(current);
+ else if(args.Contains("--route=aero://settings/sync")){using(var f=new Picker())f.LocalData(current);}
  else if(args.Contains("--route=aero://settings/profile")){using(var f=new Picker())f.Edit(current);}
  else if(args.Contains("--route=aero://settings/importData"))Import(current);
  else if(args.Contains("--incognito"))Start(p,"incognito");

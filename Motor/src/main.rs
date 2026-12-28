@@ -229,8 +229,8 @@ impl App {
                 | "aero://settings/importData"
                 | "aero://settings/sync"
         ) {
-            if u.ends_with("sync") {
-                label(self.bar, "Aero Sync todavía no está disponible")
+            if profile::temporary() {
+                label(self.bar, "Los perfiles no están disponibles en modo temporal")
             } else {
                 profile::manager(&u)
             }
@@ -581,6 +581,7 @@ fn main() {
         let instance = GetModuleHandleW(null_mut());
         let wc = WNDCLASSW {
             lpfnWndProc: Some(window),
+            hIcon: LoadIconW(instance, 101usize as *const u16),
             hInstance: instance,
             hCursor: LoadCursorW(null_mut(), IDC_ARROW),
             hbrBackground: GetStockObject(WHITE_BRUSH) as _,

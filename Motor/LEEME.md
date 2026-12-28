@@ -1,4 +1,10 @@
-# Aero Motor 0.3.0 Dev para Windows x64
+# Aero Motor 0.3.1 Dev para Windows x64
+
+Versión experimental sin firma digital. El instalador usa la carpeta Aero Dev y conserva los datos de los perfiles al reinstalar o desinstalar. Cierra Aero Dev antes de actualizar. La instalación es manual y no modifica el canal Stable. El ZIP también guarda perfiles en el equipo.
+
+Busca perfiles por nombre o pulsa Esc para limpiar la búsqueda. El menú de cada tarjeta permite cambiar el orden y duplicar un perfil cerrado a partir de su configuración, favoritos e historial. La dirección aero://settings/sync abre las opciones locales de copia, restauración y exportación. No envía datos a servidores. Las copias cifradas requieren la misma cuenta de Windows y el mismo canal. Los perfiles de esquema incompatible se rechazan sin reescribirlos.
+
+Para generar el instalador desde Motor, ejecuta Build-Dev.ps1 y luego ISCC.exe Dev.iss con Inno Setup 6 y el idioma español instalado.
 La rama mantiene el navegador anterior en la raíz para evitar afectar a Stable. Todo el código de la versión experimental se encuentra en Motor. La compilación Dev usa el motor Rust del proyecto, GDI, WinHTTP, OpenGL y un selector de perfiles .NET Framework. No carga Chromium, WebView2 ni Wry.
 
 ## Primer arranque
