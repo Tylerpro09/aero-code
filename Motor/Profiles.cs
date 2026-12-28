@@ -11,7 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Net;
 using System.Threading;
-[assembly: System.Reflection.AssemblyVersion("0.3.2.0")]
+[assembly: System.Reflection.AssemblyVersion("0.3.3.0")]
 [assembly: System.Reflection.AssemblyProduct("Aero Dev")]
 class Profile {
  public string id,dir,name,color,engine,theme,avatar,account;
@@ -222,7 +222,15 @@ partial class Picker:Form{
  using(Lock(a)){try{using(Lock(a)){}throw new Exception("bloqueo");}catch(IOException){}}
  Archive(b);Restore(b.id);var restored=FromSnapshot(SnapshotBytes(a));if(Links(restored,"favorites.bin").Single()!="https://example.org/"||restored.id==a.id)throw new Exception("backup");Archive(restored);Save();File.WriteAllText(local,"{");LoadState();if(state.profiles.Count!=50)throw new Exception("recuperación");
  File.WriteAllLines("perfiles.csv",new[]{"profiles,refresh_ms,private_bytes,cpu_ms,state_bytes"}.Concat(report).Concat(new[]{"OK"}));}
+ static int UpdateDev(string mode){
+  var exe=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"AeroUpdater.exe");
+  using(var proc=Process.Start(new ProcessStartInfo(exe,mode){UseShellExecute=false})){
+   if(mode=="--aero-health")return proc.WaitForExit(24000)?proc.ExitCode:1;
+   return 0;
+  }
+ }
  [STAThread]static int Main(string[] args){
+ if(args.Contains("--aero-health")){try{return UpdateDev("--aero-health");}catch{return 1;}}
  SetProcessDPIAware();using(var g=Graphics.FromHwnd(IntPtr.Zero))zoom=Math.Max(1,g.DpiX/96f);Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);
  test=args.Contains("--selftest");
  try{
@@ -231,6 +239,14 @@ partial class Picker:Form{
  root=test?Path.Combine(Path.GetTempPath(),"AeroTest-"+Guid.NewGuid().ToString("N")):PathIn(PathIn(PathIn(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Aero"),"User Data"),channel);
  if(test){root=Path.Combine(root,"Aero","User Data","Dev");channel="Dev";LoadState();Tests();return 0;}
  if(args.Contains("--guest")){Start(null,"guest");return 0;}
+ if(channel=="Dev" && args.All(a=>a=="--channel=Dev"||a=="--profile-picker"||a.StartsWith("--profile-directory="))){
+  try{
+   string stamp=Path.Combine(root,"dev-update.check");
+   if(File.GetLastWriteTimeUtc(stamp)<DateTime.UtcNow.AddHours(-6)){
+    Directory.CreateDirectory(root);UpdateDev("--auto");File.WriteAllText(stamp,"");
+   }
+  }catch(IOException){}catch(UnauthorizedAccessException){}catch(System.ComponentModel.Win32Exception){}
+ }
  using(var mutex=new Mutex(false,@"Local\AeroMotorSelector-"+channel)){
  bool locked;try{locked=mutex.WaitOne(0);}catch(AbandonedMutexException){locked=true;}
  if(!locked){FocusSelector(args);return 0;}

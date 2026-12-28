@@ -409,6 +409,7 @@ partial class Picker {
             flow.Controls.Add(item);
         };
         row("Personalizar perfil",null,()=>{using(var f=new Picker())f.Edit(p);});
+        if(channel=="Dev")row("Buscar actualizaciones",null,()=>UpdateDev("--manual"));
         row("Administrar cuenta",null,()=>Manage(p));
         flow.Controls.Add(new Panel{Width=292,Height=1,BackColor=Line});
         flow.Controls.Add(Caption("Otros perfiles",0,0,292,27,10,true));
